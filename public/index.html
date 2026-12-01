@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GardenGuide</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f7f8f7;
+      --muted: #555b57;
+      --text: #111412;
+      --accent: #1d4d2b;
+      --accent-text: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .hidden { display: none !important; }
+    .bw-symbol { font-weight: 700; color: #111111; filter: grayscale(100%); }
+
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      padding: 14px 20px; border-bottom: 1px solid #d7ddd8; background: var(--bg);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand h1 { margin: 0; font-size: 1.25rem; }
+
+    .search-wrap {
+      display: flex; align-items: center; gap: 8px; flex: 1 1 260px; max-width: 440px;
+      border: 1px solid #111111; border-radius: 999px; padding: 6px 14px; background: var(--surface);
+    }
+    .search-wrap input { border: none; background: transparent; width: 100%; outline: none; font-size: 0.95rem; }
+
+    .user-bar { display: flex; align-items: center; gap: 10px; }
+    .role-badge {
+      font-size: 0.75rem; font-weight: 700; padding: 2px 9px; border: 1px solid #111111;
+      border-radius: 999px; background: #111111; color: #ffffff;
+    }
+    .role-badge.member { background: #ffffff; color: #111111; }
+
+    .tabs {
+      display: flex; gap: 6px; padding: 10px 20px; border-bottom: 1px solid #e2e6e3; overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent; border: 1px solid transparent; padding: 7px 14px; border-radius: 8px;
+      cursor: pointer; font-weight: 600; color: var(--muted); display: inline-flex; align-items: center; gap: 6px;
+    }
+    .tab-btn.active { background: var(--surface); color: var(--text); border-color: #111111; }
+
+    .layout {
+      display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px;
+      padding: 20px; max-width: 1280px; margin: 0 auto;
+    }
+    @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+
+    .card {
+      background: var(--surface); border: 1px solid #d5dbd6; border-radius: 12px; padding: 16px;
+    }
+    .form-card { margin-bottom: 18px; display: flex; flex-direction: column; gap: 12px; border-color: #111111; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; font-weight: 600; }
+    input, select, textarea {
+      border: 1px solid #adb6af; border-radius: 8px; padding: 8px 10px;
+      font-family: inherit; font-size: 0.92rem; background: #ffffff;
+    }
+    .form-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .btn {
+      border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer;
+      border: 1px solid var(--accent); font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-text); }
+    .btn-outline { background: #ffffff; color: #111111; border-color: #111111; }
+    .btn-bw { background: #111111; color: #ffffff; border-color: #111111; margin-left: auto; }
+    .full-width { width: 100%; }
+
+    .icon-btn {
+      background: #ffffff; color: #111111; border: 1px solid #111111; border-radius: 6px;
+      width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 0.92rem; line-height: 1; filter: grayscale(100%);
+    }
+    .icon-btn:hover { background: #111111; color: #ffffff; }
+
+    .plants-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 16px; }
+    .plant-card {
+      border: 1px solid #d5dbd6; border-radius: 12px; overflow: hidden; background: #ffffff;
+      display: flex; flex-direction: column; position: relative;
+    }
+    .plant-card:hover { border-color: #111111; }
+    .plant-thumb-wrap { cursor: pointer; aspect-ratio: 4 / 3; background: #eef1ef; overflow: hidden; }
+    .plant-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .plant-body { padding: 12px; cursor: pointer; flex: 1; }
+    .plant-title { margin: 0 0 6px; font-size: 1.02rem; }
+    .plant-meta { font-size: 0.85rem; color: var(--muted); margin: 4px 0; }
+    .card-symbol-bar { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; z-index: 5; }
+
+    .inline-form { display: flex; gap: 10px; margin-bottom: 14px; }
+    .inline-form input { flex: 1; }
+    .stack-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+    .list-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border: 1px solid #d5dbd6; border-radius: 10px; background: #ffffff;
+    }
+    .row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    .chat-admin-actions { display: flex; gap: 8px; }
+    .chat-box {
+      border: 1px solid #d5dbd6; border-radius: 12px; background: #ffffff; padding: 14px;
+      height: 370px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px;
+    }
+    .chat-msg { border: 1px solid #e2e6e3; border-radius: 10px; padding: 10px 12px; background: var(--surface); }
+    .chat-header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 0.85rem; }
+    .reactions-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+    .reaction-pill {
+      border: 1px solid #b5beb7; background: #ffffff; border-radius: 999px;
+      padding: 2px 8px; font-size: 0.8rem; cursor: pointer;
+    }
+    .reaction-pill.active { border-color: #111111; background: #ecefeb; font-weight: 700; }
+    .emoji-popup {
+      display: inline-flex; gap: 4px; background: #ffffff; border: 1px solid #111111;
+      border-radius: 999px; padding: 3px 8px;
+    }
+    .emoji-popup button { background: none; border: none; cursor: pointer; font-size: 1rem; padding: 0 3px; }
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input-row input { flex: 1; }
+
+    .presence-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .presence-item {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.9rem; padding-bottom: 6px; border-bottom: 1px solid #e6eae7;
+    }
+
+    .modal {
+      border: 1px solid #111111; border-radius: 14px; padding: 18px;
+      max-width: 780px; width: 92%; background: #ffffff;
+    }
+    .modal::backdrop { background: rgba(0, 0, 0, 0.45); }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; }
+    .detail-layout { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 680px) { .detail-layout { grid-template-columns: 1fr; } }
+    .detail-photo-pane img {
+      width: 100%; max-height: 430px; object-fit: cover; border-radius: 10px; border: 1px solid #d5dbd6;
+    }
+    .detail-pill {
+      display: inline-block; border: 1px solid #111111; border-radius: 999px;
+      padding: 4px 12px; font-weight: 700; margin-bottom: 10px; filter: grayscale(100%);
+    }
+    .detail-desc { white-space: pre-line; line-height: 1.5; color: #222623; }
+    .stack-form { display: flex; flex-direction: column; gap: 12px; }
+    .checkbox-row { flex-direction: row; align-items: center; font-weight: 500; }
+    .divider { text-align: center; font-size: 0.82rem; color: var(--muted); margin: 12px 0; }
+
+    .ai-fab {
+      position: fixed; right: 20px; bottom: 20px; width: 58px; height: 58px; border-radius: 50%;
+      background: var(--accent); color: #ffffff; border: 2px solid #111111;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22); font-weight: 700; cursor: pointer; z-index: 30;
+    }
+    .ai-panel {
+      position: fixed; right: 20px; bottom: 88px; width: min(375px, calc(100vw - 24px)); height: 480px;
+      background: #ffffff; border: 1px solid #111111; border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22); display: flex; flex-direction: column; overflow: hidden; z-index: 30;
+    }
+    .ai-head {
+      padding: 12px 14px; background: var(--surface); border-bottom: 1px solid #d5dbd6;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .ai-sub { display: block; font-size: 0.75rem; color: var(--muted); }
+    .ai-messages { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+    .ai-msg { padding: 9px 11px; border-radius: 10px; font-size: 0.88rem; line-height: 1.45; white-space: pre-line; }
+    .ai-msg.bot { background: var(--surface); border: 1px solid #dce1dd; }
+    .ai-msg.user { background: var(--accent); color: #ffffff; align-self: flex-end; }
+    .ai-preview {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px; background: var(--surface); border-top: 1px solid #dce1dd;
+    }
+    .ai-preview img { height: 48px; border-radius: 6px; }
+    .ai-form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid #d5dbd6; }
+    .ai-form input[type="text"] { flex: 1; }
+    .upload-label { font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="bw-symbol" aria-hidden="true">✿</span>
+      <h1>GardenGuide</h1>
+    </div>
+
+    <div class="search-wrap">
+      <span class="bw-symbol" aria-hidden="true">⌕</span>
+      <input id="plantSearch" type="search" placeholder="Search plants by name or details..." aria-label="Search plants" />
+    </div>
+
+    <div class="user-bar" id="userBar">
+      <button id="openAuthBtn" class="btn btn-outline">Log In</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="plantsTab"><span class="bw-symbol">❀</span> Plants</button>
+    <button class="tab-btn" data-tab="notesTab"><span class="bw-symbol">✎</span> Notes</button>
+    <button class="tab-btn" data-tab="chatTab"><span class="bw-symbol">✉</span> Chat</button>
+    <button class="tab-btn" data-tab="trashTab"><span class="bw-symbol">⌫</span> Trash / History</button>
+    <button class="tab-btn admin-only hidden" id="savedChatsTabBtn" data-tab="savedChatsTab"><span class="bw-symbol">★</span> Saved Chats</button>
+  </nav>
+
+  <main class="layout">
+    <section class="content-col">
+      <div id="plantsTab" class="tab-panel active">
+        <div class="section-head">
+          <h2>Plant Directory</h2>
+          <button id="addPlantBtn" class="btn btn-primary admin-only hidden">+ Add Plant</button>
+        </div>
+
+        <form id="plantForm" class="card form-card hidden">
+          <div class="modal-head">
+            <h3 id="plantFormTitle">Add New Plant</h3>
+            <button type="button" id="cancelPlantFormTop" class="icon-btn" title="Close">✕</button>
+          </div>
+          <input type="hidden" id="editPlantId" />
+
+          <div class="grid-2">
+            <label>
+              Plant Name *
+              <input id="plantName" type="text" required placeholder="e.g., Monstera Deliciosa" />
+            </label>
+            <label>
+              Water Schedule *
+              <input id="plantWater" type="text" required placeholder="e.g., Every 7 days when top soil is dry" />
+            </label>
+          </div>
+
+          <div class="grid-2">
+            <label>
+              Best Weather Symbol *
+              <select id="plantWeather" required>
+                <option value="☀ Full Sun">☀ Full Sun</option>
+                <option value="◐ Semi-Shade">◐ Semi-Shade</option>
+                <option value="☁ Shade">☁ Shade</option>
+                <option value="☂ Rain / High Humidity">☂ Rain / High Humidity</option>
+                <option value="❄ Cool / Frost Tolerant">❄ Cool / Frost Tolerant</option>
+              </select>
+            </label>
+            <label>
+              Photo Link (paste URL from Google)
+              <input id="plantPhotoUrl" type="url" placeholder="https://example.com/plant.jpg" />
+            </label>
+          </div>
+
+          <label>
+            Or Upload Photo Directly (Laptop / Phone)
+            <input id="plantPhotoFile" type="file" accept="image/*" />
+          </label>
+
+          <label>
+            Description & Care Details *
+            <textarea id="plantDesc" rows="3" required placeholder="Soil type, sun tips, pruning, pest care..."></textarea>
+          </label>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Plant</button>
+            <button type="button" id="cancelPlantForm" class="btn btn-outline">Cancel</button>
+            <button type="button" id="deleteInsideEditBtn" class="btn btn-bw hidden" title="Delete Plant">⌫ Delete Plant</button>
+          </div>
+        </form>
+
+        <div id="plantsGrid" class="plants-grid"></div>
+      </div>
+
+      <div id="notesTab" class="tab-panel">
+        <div class="section-head">
+          <h2><span class="bw-symbol">✎</span> Garden Notes</h2>
+        </div>
+        <form id="noteForm" class="card inline-form">
+          <input id="noteInput" type="text" required placeholder="Add a garden note..." />
+          <button type="submit" class="btn btn-primary">Add Note</button>
+        </form>
+        <ul id="notesList" class="stack-list"></ul>
+      </div>
+
+      <div id="chatTab" class="tab-panel">
+        <div class="section-head">
+          <h2><span class="bw-symbol">✉</span> Community Chat</h2>
+          <div class="chat-admin-actions">
+            <button id="saveChatBtn" class="btn btn-outline admin-only hidden" title="Save Chat">★ Save Chat</button>
+            <button id="deleteChatBtn" class="btn btn-outline admin-only hidden" title="Delete Chat">⌫ Delete Chat</button>
+          </div>
+        </div>
+        <div id="chatMessages" class="chat-box"></div>
+        <form id="chatForm" class="chat-input-row">
+          <input id="chatInput" type="text" placeholder="Type a message..." autocomplete="off" />
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
+      </div>
+
+      <div id="trashTab" class="tab-panel">
+        <div class="section-head">
+          <h2><span class="bw-symbol">⌫</span> Trash & Deleted History</h2>
+          <button id="emptyTrashBtn" class="btn btn-outline admin-only hidden">Clear History</button>
+        </div>
+        <ul id="trashList" class="stack-list"></ul>
+      </div>
+
+      <div id="savedChatsTab" class="tab-panel">
+        <div class="section-head">
+          <h2><span class="bw-symbol">★</span> Saved Chats (Admin Only)</h2>
+        </div>
+        <ul id="savedChatsList" class="stack-list"></ul>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="card">
+        <h3><span class="bw-symbol">●</span> Online Users</h3>
+        <ul id="onlineUsersList" class="presence-list"></ul>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="plantDetailModal" class="modal detail-modal">
+    <div class="modal-head">
+      <h3 id="detailName"></h3>
+      <button id="closeDetailModal" class="icon-btn" aria-label="Close">✕</button>
+    </div>
+    <div class="detail-layout">
+      <div class="detail-photo-pane">
+        <img id="detailImg" src="" alt="" />
+      </div>
+      <div class="detail-info-pane">
+        <div class="detail-pill" id="detailWeather"></div>
+        <p><strong>Water Schedule:</strong><br /><span id="detailWater"></span></p>
+        <p><strong>Description & Details:</strong></p>
+        <p id="detailDesc" class="detail-desc"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="authModal" class="modal">
+    <div class="modal-head">
+      <h3>Log In to GardenGuide</h3>
+      <button id="closeAuthModal" class="icon-btn" aria-label="Close">✕</button>
+    </div>
+    <button id="googleSignInBtn" class="btn btn-primary full-width">Continue with Google</button>
+    <div class="divider">or Email & Password</div>
+    <form id="emailAuthForm" class="stack-form">
+      <label>
+        Your Name (shown in chat instead of email)
+        <input id="authDisplayName" type="text" placeholder="e.g., Taiya Berman" />
+      </label>
+      <label>
+        Email
+        <input id="authEmail" type="email" required placeholder="you@example.com" />
+      </label>
+      <label>
+        Password
+        <input id="authPassword" type="password" required minlength="6" placeholder="At least 6 characters" />
+      </label>
+      <label class="checkbox-row">
+        <input id="saveLoginCheckbox" type="checkbox" checked />
+        <span>Save login for next time</span>
+      </label>
+      <div class="grid-2">
+        <button type="submit" data-mode="login" class="btn btn-outline">Sign In</button>
+        <button type="submit" data-mode="signup" class="btn btn-primary">Create Account</button>
+      </div>
+    </form>
+  </dialog>
+
+  <button id="aiBotToggle" class="ai-fab" aria-label="Open Botany AI Assistant" title="Plant Expert AI">✿ AI</button>
+
+  <section id="aiBotPanel" class="ai-panel hidden" aria-label="Botany AI Assistant">
+    <div class="ai-head">
+      <div>
+        <strong>FloraBot — Plant Expert</strong>
+        <span class="ai-sub">Plants, aphids, bugs, soil, sun & weather</span>
+      </div>
+      <button id="aiBotClose" class="icon-btn" title="Close">✕</button>
+    </div>
+    <div id="aiMessages" class="ai-messages">
+      <div class="ai-msg bot">
+        Hi! Ask me about plants, aphids, pests, soil mixes, sunlight, or watering—or tap ↑ to upload a plant photo for diagnosis and care tips.
+      </div>
+    </div>
+    <div id="aiImagePreviewWrap" class="ai-preview hidden">
+      <img id="aiImagePreview" src="" alt="Uploaded plant preview" />
+      <button type="button" id="clearAiImage" class="icon-btn" title="Remove photo">✕</button>
+    </div>
+    <form id="aiForm" class="ai-form">
+      <label class="icon-btn upload-label" title="Upload plant photo">
+        ↑
+        <input id="aiPhotoInput" type="file" accept="image/*" hidden />
+      </label>
+      <input id="aiInput" type="text" placeholder="Ask about aphids, yellow leaves, soil..." />
+      <button type="submit" class="btn btn-primary">Ask</button>
+    </form>
+  </section>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import {
+      getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup,
+      signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile,
+      signOut, setPersistence, browserLocalPersistence, browserSessionPersistence
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, updateDoc, deleteDoc, doc,
+      setDoc, getDocs, onSnapshot, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+    const ADMIN_EMAIL = "taiyaberman4@gmail.com";
+    const QUICK_EMOJIS = ["❤️", "👍", "👎", "😢", "🌱", "💧"];
+    const FALLBACK_PLANT_IMG =
+      "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='450'><rect width='100%25' height='100%25' fill='%23eef1ef'/><text x='50%25' y='50%25' font-family='sans-serif' font-size='26' fill='%23555' text-anchor='middle'>✿ Plant Photo</text></svg>";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDnumGADTN3pNHgPl86Uisqv67C4DaqnE4",
+      authDomain: "gardenguide-c3845.firebaseapp.com",
+      databaseURL: "https://gardenguide-c3845-default-rtdb.firebaseio.com",
+      projectId: "gardenguide-c3845",
+      storageBucket: "gardenguide-c3845.firebasestorage.app",
+      messagingSenderId: "585471553368",
+      appId: "1:585471553368:web:04518f54a174c79a24ff2d",
+      measurementId: "G-6ZN7N081VJ"
+    };
+
+    // Optional: paste your Gemini API key from https://aistudio.google.com/apikey
+    const GEMINI_API_KEY = "PASTE_YOUR_GEMINI_API_KEY_HERE";
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+
+    let currentUser = null;
+    let isAdmin = false;
+    let addModeActive = false;
+    let allPlants = [];
+    let currentChatMessages = [];
+    let openEmojiMsgId = null;
+    let aiUploadedBase64 = null;
+    let aiUploadedMime = null;
+
+    const userBar = document.getElementById("userBar");
+    const authModal = document.getElementById("authModal");
+    const plantDetailModal = document.getElementById("plantDetailModal");
+    const plantForm = document.getElementById("plantForm");
+    const plantsGrid = document.getElementById("plantsGrid");
+    const plantSearch = document.getElementById("plantSearch");
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getRoleLabel(email) {
+      return email && email.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? "Admin" : "Member";
+    }
+
+    function getUserDisplayName(user) {
+      if (!user) return "Guest";
+      return user.displayName || (user.email ? user.email.split("@")[0] : "Gardener");
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    function fileToDataUrl(file, maxWidth = 800, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function syncAdminUI() {
+      document.querySelectorAll(".admin-only").forEach((el) => {
+        el.classList.toggle("hidden", !isAdmin);
+      });
+      renderPlants(allPlants);
+    }
+
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      isAdmin = Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+
+      if (user) {
+        if (authModal.open) authModal.close();
+        const displayName = getUserDisplayName(user);
+        const role = getRoleLabel(user.email);
+
+        userBar.innerHTML = `
+          <span><strong>${escapeHtml(displayName)}</strong></span>
+          <span class="role-badge ${isAdmin ? "" : "member"}">${role}</span>
+          <button id="signOutBtn" class="btn btn-outline">Sign Out</button>
+        `;
+
+        document.getElementById("signOutBtn").addEventListener("click", async () => {
+          await setDoc(doc(db, "presence", user.uid), { online: false, lastSeen: serverTimestamp() }, { merge: true });
+          await signOut(auth);
+        });
+
+        await setDoc(doc(db, "presence", user.uid), {
+          uid: user.uid, name: displayName, role, online: true, lastSeen: serverTimestamp()
+        });
+      } else {
+        userBar.innerHTML = `<button id="openAuthBtn" class="btn btn-primary">Log In</button>`;
+        document.getElementById("openAuthBtn").addEventListener("click", () => authModal.showModal());
+        if (localStorage.getItem("gg_skip_auto_login") !== "true") {
+          authModal.showModal();
+        }
+      }
+      syncAdminUI();
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (currentUser) {
+        setDoc(doc(db, "presence", currentUser.uid), { online: false, lastSeen: serverTimestamp() }, { merge: true });
+      }
+    });
+
+    document.getElementById("closeAuthModal").addEventListener("click", () => authModal.close());
+
+    document.getElementById("googleSignInBtn").addEventListener("click", async () => {
+      const remember = document.getElementById("saveLoginCheckbox").checked;
+      localStorage.setItem("gg_skip_auto_login", remember ? "false" : "true");
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        alert("Google sign-in error: " + err.message);
+      }
+    });
+
+    document.getElementById("emailAuthForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const mode = e.submitter?.dataset?.mode || "login";
+      const name = document.getElementById("authDisplayName").value.trim();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const remember = document.getElementById("saveLoginCheckbox").checked;
+
+      localStorage.setItem("gg_skip_auto_login", remember ? "false" : "true");
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
+
+      try {
+        if (mode === "signup") {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          const chosenName = name || email.split("@")[0];
+          await updateProfile(cred.user, { displayName: chosenName });
+          await setDoc(doc(db, "presence", cred.user.uid), {
+            uid: cred.user.uid, name: chosenName, role: getRoleLabel(email), online: true, lastSeen: serverTimestamp()
+          });
+        } else {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          if (name && cred.user.displayName !== name) {
+            await updateProfile(cred.user, { displayName: name });
+          }
+        }
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    async function moveToTrash(type, title, payload) {
+      await addDoc(collection(db, "trash"), {
+        type, title, payload, deletedBy: getUserDisplayName(currentUser), deletedAt: serverTimestamp()
+      });
+    }
+
+    function openPlantForm(plant = null) {
+      plantForm.classList.remove("hidden");
+      const deleteInsideBtn = document.getElementById("deleteInsideEditBtn");
+      if (plant) {
+        addModeActive = false;
+        document.getElementById("plantFormTitle").textContent = "Edit Plant";
+        document.getElementById("editPlantId").value = plant.id;
+        document.getElementById("plantName").value = plant.name || "";
+        document.getElementById("plantWater").value = plant.water || "";
+        document.getElementById("plantWeather").value = plant.weather || "☀ Full Sun";
+        document.getElementById("plantPhotoUrl").value = plant.photo && plant.photo.startsWith("http") ? plant.photo : "";
+        document.getElementById("plantDesc").value = plant.description || "";
+        deleteInsideBtn.classList.remove("hidden");
+        deleteInsideBtn.onclick = async () => {
+          await deletePlant(plant);
+          closePlantForm();
+        };
+      } else {
+        addModeActive = true;
+        document.getElementById("plantFormTitle").textContent = "Add New Plant";
+        document.getElementById("editPlantId").value = "";
+        plantForm.reset();
+        deleteInsideBtn.classList.add("hidden");
+      }
+      renderPlants(allPlants);
+    }
+
+    function closePlantForm() {
+      addModeActive = false;
+      plantForm.classList.add("hidden");
+      plantForm.reset();
+      document.getElementById("editPlantId").value = "";
+      renderPlants(allPlants);
+    }
+
+    document.getElementById("addPlantBtn").addEventListener("click", () => openPlantForm(null));
+    document.getElementById("cancelPlantForm").addEventListener("click", closePlantForm);
+    document.getElementById("cancelPlantFormTop").addEventListener("click", closePlantForm);
+
+    plantForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!isAdmin) return alert("Only admins can add or edit plants.");
+      const editId = document.getElementById("editPlantId").value;
+      const name = document.getElementById("plantName").value.trim();
+      const water = document.getElementById("plantWater").value.trim();
+      const weather = document.getElementById("plantWeather").value;
+      const description = document.getElementById("plantDesc").value.trim();
+      const urlInput = document.getElementById("plantPhotoUrl").value.trim();
+      const fileInput = document.getElementById("plantPhotoFile").files[0];
+
+      let photo = urlInput;
+      if (fileInput) {
+        photo = await fileToDataUrl(fileInput);
+      } else if (!photo && editId) {
+        photo = allPlants.find((p) => p.id === editId)?.photo || "";
+      }
+
+      const data = { name, water, weather, photo, description, updatedAt: serverTimestamp() };
+      if (editId) {
+        await updateDoc(doc(db, "plants", editId), data);
+      } else {
+        data.createdAt = serverTimestamp();
+        await addDoc(collection(db, "plants"), data);
+      }
+      closePlantForm();
+    });
+
+    async function deletePlant(plant) {
+      if (!isAdmin) return;
+      await moveToTrash("Plant", plant.name, plant);
+      await deleteDoc(doc(db, "plants", plant.id));
+    }
+
+    function openPlantDetail(plant) {
+      document.getElementById("detailName").textContent = plant.name;
+      const img = document.getElementById("detailImg");
+      img.src = plant.photo || FALLBACK_PLANT_IMG;
+      img.alt = plant.name;
+      document.getElementById("detailWeather").textContent = plant.weather;
+      document.getElementById("detailWater").textContent = plant.water;
+      document.getElementById("detailDesc").textContent = plant.description || "No description provided.";
+      plantDetailModal.showModal();
+    }
+
+    document.getElementById("closeDetailModal").addEventListener("click", () => plantDetailModal.close());
+
+    function renderPlants(plants) {
+      const term = plantSearch.value.trim().toLowerCase();
+      const filtered = plants.filter(
+        (p) =>
+          p.name.toLowerCase().includes(term) ||
+          (p.description || "").toLowerCase().includes(term) ||
+          (p.weather || "").toLowerCase().includes(term)
+      );
+      plantsGrid.innerHTML = "";
+      if (filtered.length === 0) {
+        plantsGrid.innerHTML = `<p class="plant-meta">No plants found.</p>`;
+        return;
+      }
+      filtered.forEach((plant) => {
+        const card = document.createElement("article");
+        card.className = "plant-card";
+        const symbolBar = isAdmin
+          ? `<div class="card-symbol-bar">
+              <button type="button" class="icon-btn edit-plant-btn" title="Edit Plant">✎</button>
+              ${addModeActive ? "" : `<button type="button" class="icon-btn delete-plant-btn" title="Delete Plant">⌫</button>`}
+            </div>`
+          : "";
+        card.innerHTML = `
+          ${symbolBar}
+          <div class="plant-thumb-wrap">
+            <img src="${escapeHtml(plant.photo || FALLBACK_PLANT_IMG)}" alt="${escapeHtml(plant.name)}" />
+          </div>
+          <div class="plant-body">
+            <h3 class="plant-title">${escapeHtml(plant.name)}</h3>
+            <p class="plant-meta"><span class="bw-symbol">${escapeHtml(plant.weather)}</span></p>
+            <p class="plant-meta"><span class="bw-symbol">♨</span> ${escapeHtml(plant.water)}</p>
+          </div>
+        `;
+        card.querySelector(".plant-thumb-wrap").addEventListener("click", () => openPlantDetail(plant));
+        card.querySelector(".plant-body").addEventListener("click", () => openPlantDetail(plant));
+        if (isAdmin) {
+          card.querySelector(".edit-plant-btn").addEventListener("click", (e) => {
+            e.stopPropagation();
+            openPlantForm(plant);
+          });
+          const delBtn = card.querySelector(".delete-plant-btn");
+          if (delBtn) {
+            delBtn.addEventListener("click", async (e) => {
+              e.stopPropagation();
+              await deletePlant(plant);
+            });
+          }
+        }
+        plantsGrid.appendChild(card);
+      });
+    }
+
+    plantSearch.addEventListener("input", () => renderPlants(allPlants));
+    onSnapshot(query(collection(db, "plants"), orderBy("name")), (snap) => {
+      allPlants = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderPlants(allPlants);
+    });
+
+    const notesList = document.getElementById("notesList");
+    document.getElementById("noteForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return authModal.showModal();
+      const input = document.getElementById("noteInput");
+      const text = input.value.trim();
+      if (!text) return;
+      await addDoc(collection(db, "notes"), {
+        text, author: getUserDisplayName(currentUser), createdAt: serverTimestamp()
+      });
+      input.value = "";
+    });
+
+    onSnapshot(query(collection(db, "notes"), orderBy("createdAt", "desc")), (snap) => {
+      notesList.innerHTML = "";
+      snap.docs.forEach((d) => {
+        const note = { id: d.id, ...d.data() };
+        const li = document.createElement("li");
+        li.className = "list-row";
+        li.innerHTML = `
+          <div>
+            <div>${escapeHtml(note.text)}</div>
+            <small class="plant-meta">By ${escapeHtml(note.author || "Gardener")}</small>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="icon-btn edit-note-btn" title="Edit Note">✎</button>
+            <button type="button" class="icon-btn del-note-btn" title="Delete Note">⌫</button>
+          </div>
+        `;
+        li.querySelector(".edit-note-btn").addEventListener("click", async () => {
+          const updated = prompt("Edit note:", note.text);
+          if (updated && updated.trim()) await updateDoc(doc(db, "notes", note.id), { text: updated.trim() });
+        });
+        li.querySelector(".del-note-btn").addEventListener("click", async () => {
+          await moveToTrash("Note", note.text, note);
+          await deleteDoc(doc(db, "notes", note.id));
+        });
+        notesList.appendChild(li);
+      });
+    });
+
+    const chatMessagesEl = document.getElementById("chatMessages");
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return authModal.showModal();
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+      await addDoc(collection(db, "messages"), {
+        text, senderName: getUserDisplayName(currentUser), senderRole: getRoleLabel(currentUser.email),
+        reactions: {}, createdAt: serverTimestamp()
+      });
+      input.value = "";
+    });
+
+    async function toggleReaction(msg, emoji) {
+      if (!currentUser) return authModal.showModal();
+      const reactions = { ...(msg.reactions || {}) };
+      const users = new Set(reactions[emoji] || []);
+      if (users.has(currentUser.uid)) users.delete(currentUser.uid);
+      else users.add(currentUser.uid);
+      reactions[emoji] = Array.from(users);
+      openEmojiMsgId = null;
+      await updateDoc(doc(db, "messages", msg.id), { reactions });
+    }
+
+    function renderChat() {
+      chatMessagesEl.innerHTML = "";
+      currentChatMessages.forEach((msg) => {
+        const div = document.createElement("div");
+        div.className = "chat-msg";
+        const reactions = msg.reactions || {};
+        const pillsHtml = Object.entries(reactions)
+          .filter(([, uids]) => Array.isArray(uids) && uids.length > 0)
+          .map(([emoji, uids]) => {
+            const reacted = currentUser && uids.includes(currentUser.uid);
+            return `<button type="button" class="reaction-pill ${reacted ? "active" : ""}" data-emoji="${emoji}">${emoji} ${uids.length}</button>`;
+          })
+          .join("");
+        const popupHtml =
+          openEmojiMsgId === msg.id
+            ? `<span class="emoji-popup">${QUICK_EMOJIS.map((em) => `<button type="button" data-pick="${em}">${em}</button>`).join("")}</span>`
+            : "";
+        div.innerHTML = `
+          <div class="chat-header">
+            <strong>${escapeHtml(msg.senderName)}</strong>
+            <span class="role-badge ${msg.senderRole === "Admin" ? "" : "member"}">${escapeHtml(msg.senderRole)}</span>
+          </div>
+          <div>${escapeHtml(msg.text)}</div>
+          <div class="reactions-row">
+            ${pillsHtml}
+            <button type="button" class="icon-btn react-trigger" title="Add reaction">☺</button>
+            ${popupHtml}
+          </div>
+        `;
+        div.querySelector(".react-trigger").addEventListener("click", () => {
+          openEmojiMsgId = openEmojiMsgId === msg.id ? null : msg.id;
+          renderChat();
+        });
+        div.querySelectorAll("[data-pick]").forEach((btn) => {
+          btn.addEventListener("click", () => toggleReaction(msg, btn.dataset.pick));
+        });
+        div.querySelectorAll("[data-emoji]").forEach((btn) => {
+          btn.addEventListener("click", () => toggleReaction(msg, btn.dataset.emoji));
+        });
+        chatMessagesEl.appendChild(div);
+      });
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    onSnapshot(query(collection(db, "messages"), orderBy("createdAt", "asc")), (snap) => {
+      currentChatMessages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderChat();
+    });
+
+    document.getElementById("saveChatBtn").addEventListener("click", async () => {
+      if (!isAdmin || currentChatMessages.length === 0) return;
+      const transcript = currentChatMessages.map((m) => `${m.senderName} (${m.senderRole}): ${m.text}`).join("\n");
+      await addDoc(collection(db, "savedChats"), {
+        title: `Chat Snapshot (${new Date().toLocaleString()})`,
+        transcript, savedBy: getUserDisplayName(currentUser), savedAt: serverTimestamp()
+      });
+      alert("Chat saved to Saved Chats.");
+    });
+
+    document.getElementById("deleteChatBtn").addEventListener("click", async () => {
+      if (!isAdmin || currentChatMessages.length === 0) return;
+      const transcript = currentChatMessages.map((m) => `${m.senderName}: ${m.text}`).join(" | ");
+      await moveToTrash("Chat", `Deleted Chat (${currentChatMessages.length} messages)`, { transcript });
+      const snap = await getDocs(collection(db, "messages"));
+      await Promise.all(snap.docs.map((d) => deleteDoc(doc(db, "messages", d.id))));
+    });
+
+    const savedChatsList = document.getElementById("savedChatsList");
+    onSnapshot(query(collection(db, "savedChats"), orderBy("savedAt", "desc")), (snap) => {
+      savedChatsList.innerHTML = "";
+      snap.docs.forEach((d) => {
+        const item = { id: d.id, ...d.data() };
+        const li = document.createElement("li");
+        li.className = "list-row";
+        li.innerHTML = `
+          <div>
+            <strong>${escapeHtml(item.title)}</strong>
+            <pre style="white-space:pre-wrap;font-family:inherit;margin:6px 0 0;">${escapeHtml(item.transcript)}</pre>
+          </div>
+          <button type="button" class="icon-btn del-saved-chat" title="Delete Saved Chat">⌫</button>
+        `;
+        li.querySelector(".del-saved-chat").addEventListener("click", async () => {
+          await moveToTrash("Saved Chat", item.title, item);
+          await deleteDoc(doc(db, "savedChats", item.id));
+        });
+        savedChatsList.appendChild(li);
+      });
+    });
+
+    const trashList = document.getElementById("trashList");
+    onSnapshot(query(collection(db, "trash"), orderBy("deletedAt", "desc")), (snap) => {
+      trashList.innerHTML = "";
+      snap.docs.forEach((d) => {
+        const item = { id: d.id, ...d.data() };
+        const li = document.createElement("li");
+        li.className = "list-row";
+        li.innerHTML = `
+          <div>
+            <span class="role-badge member">${escapeHtml(item.type)}</span>
+            <strong style="margin-left:6px;">${escapeHtml(item.title)}</strong>
+            <div class="plant-meta">Deleted by ${escapeHtml(item.deletedBy || "User")}</div>
+          </div>
+          ${
+            isAdmin
+              ? `<div class="row-actions">
+                  <button type="button" class="icon-btn restore-btn" title="Restore">↺</button>
+                  <button type="button" class="icon-btn perm-del-btn" title="Delete Permanently">✕</button>
+                </div>`
+              : ""
+          }
+        `;
+        if (isAdmin) {
+          li.querySelector(".restore-btn").addEventListener("click", async () => {
+            if (item.type === "Plant" && item.payload) {
+              const { id, ...rest } = item.payload;
+              await addDoc(collection(db, "plants"), rest);
+            } else if (item.type === "Note" && item.payload) {
+              const { id, ...rest } = item.payload;
+              await addDoc(collection(db, "notes"), rest);
+            }
+            await deleteDoc(doc(db, "trash", item.id));
+          });
+          li.querySelector(".perm-del-btn").addEventListener("click", async () => {
+            await deleteDoc(doc(db, "trash", item.id));
+          });
+        }
+        trashList.appendChild(li);
+      });
+    });
+
+    document.getElementById("emptyTrashBtn").addEventListener("click", async () => {
+      if (!isAdmin) return;
+      const snap = await getDocs(collection(db, "trash"));
+      await Promise.all(snap.docs.map((d) => deleteDoc(doc(db, "trash", d.id))));
+    });
+
+    const onlineUsersList = document.getElementById("onlineUsersList");
+    onSnapshot(collection(db, "presence"), (snap) => {
+      onlineUsersList.innerHTML = "";
+      const onlineUsers = snap.docs.map((d) => d.data()).filter((u) => u.online);
+      if (onlineUsers.length === 0) {
+        onlineUsersList.innerHTML = `<li class="plant-meta">No users online</li>`;
+        return;
+      }
+      onlineUsers.forEach((u) => {
+        const li = document.createElement("li");
+        li.className = "presence-item";
+        li.innerHTML = `
+          <span><span class="bw-symbol">●</span> ${escapeHtml(u.name)}</span>
+          <span class="role-badge ${u.role === "Admin" ? "" : "member"}">${escapeHtml(u.role)}</span>
+        `;
+        onlineUsersList.appendChild(li);
+      });
+    });
+
+    const aiBotPanel = document.getElementById("aiBotPanel");
+    const aiMessages = document.getElementById("aiMessages");
+    const aiPhotoInput = document.getElementById("aiPhotoInput");
+    const aiImagePreviewWrap = document.getElementById("aiImagePreviewWrap");
+    const aiImagePreview = document.getElementById("aiImagePreview");
+
+    document.getElementById("aiBotToggle").addEventListener("click", () => aiBotPanel.classList.toggle("hidden"));
+    document.getElementById("aiBotClose").addEventListener("click", () => aiBotPanel.classList.add("hidden"));
+
+    aiPhotoInput.addEventListener("change", async () => {
+      const file = aiPhotoInput.files[0];
+      if (!file) return;
+      const dataUrl = await fileToDataUrl(file, 768, 0.8);
+      aiUploadedMime = "image/jpeg";
+      aiUploadedBase64 = dataUrl.split(",")[1];
+      aiImagePreview.src = dataUrl;
+      aiImagePreviewWrap.classList.remove("hidden");
+    });
+
+    document.getElementById("clearAiImage").addEventListener("click", () => {
+      aiUploadedBase64 = null;
+      aiUploadedMime = null;
+      aiPhotoInput.value = "";
+      aiImagePreviewWrap.classList.add("hidden");
+    });
+
+    function appendAiBubble(text, sender = "bot") {
+      const div = document.createElement("div");
+      div.className = `ai-msg ${sender}`;
+      div.textContent = text;
+      aiMessages.appendChild(div);
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+      return div;
+    }
+
+    document.getElementById("aiForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("aiInput");
+      const promptText = input.value.trim();
+      if (!promptText && !aiUploadedBase64) return;
+
+      appendAiBubble(promptText || "[Uploaded plant photo for diagnosis]", "user");
+      input.value = "";
+
+      const parts = [
+        {
+          text:
+            "You are FloraBot, an expert horticulturist and plant pathologist inside GardenGuide. " +
+            "Give practical, accurate advice on plants, aphids, pests, soil mixes, sunlight, weather, and watering schedules. " +
+            "If an image is attached, diagnose any visible issue and give care steps.\n\nUser question: " +
+            (promptText || "Please inspect this plant photo and tell me any problems and care tips.")
+        }
+      ];
+
+      if (aiUploadedBase64) {
+        parts.push({ inline_data: { mime_type: aiUploadedMime, data: aiUploadedBase64 } });
+      }
+
+      const hadImage = Boolean(aiUploadedBase64);
+      aiUploadedBase64 = null;
+      aiUploadedMime = null;
+      aiPhotoInput.value = "";
+      aiImagePreviewWrap.classList.add("hidden");
+
+      if (!GEMINI_API_KEY || GEMINI_API_KEY === "PASTE_YOUR_GEMINI_API_KEY_HERE") {
+        appendAiBubble(
+          "Add your Gemini API key in GEMINI_API_KEY inside public/index.html to enable live AI plant answers." +
+            (hadImage ? " (Photo attached and ready.)" : ""),
+          "bot"
+        );
+        return;
+      }
+
+      const thinking = appendAiBubble("Checking plant details...", "bot");
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts }] })
+          }
+        );
+        const data = await res.json();
+        thinking.textContent =
+          data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+          data?.error?.message ||
+          "Could not get a response right now.";
+      } catch (err) {
+        thinking.textContent = "Error: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
